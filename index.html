@@ -674,6 +674,8 @@
   </div>
 </header>
 
+<div id="printTitle">🏆 World Cup 2026 — Predictions</div>
+
 <!-- ===== GROUP STAGE VIEW ===== -->
 <div class="view active" id="viewGroups">
 
@@ -1320,7 +1322,7 @@ function bracketTeamRowHTML(team, matchId, winner) {
   let cls = 'team-row';
   if (isSelected) cls += ' selected';
   if (isEliminated) cls += ' eliminated';
-  const encoded = encodeURIComponent(JSON.stringify(team));
+  const encoded = encodeURIComponent(JSON.stringify(team)).replace(/'/g, '%27');
   return `
     <div class="${cls}" onclick="pickWinner(${matchId}, '${encoded}')">
       <span class="flag">${team.flag}</span>
@@ -1364,12 +1366,18 @@ function renderBracket() {
     }
   });
 
+  const totalMatches = R32.length + R16.length + QF.length + SF.length + FINAL.length;
+  const pickedCount = Object.keys(picks).length;
+  const bracketComplete = pickedCount === totalMatches;
+  const saveCls = bracketComplete ? 'save-bracket-btn active' : 'save-bracket-btn';
+
   html += `<div class="champion-col">
     <div class="trophy-icon">🏆</div>
     <div class="champ-label">Champion</div>
     ${champion
       ? `<div class="champ-name"><span class="flag">${champion.flag}</span> ${champion.name}</div>`
       : `<div class="champ-empty">Pick your winners</div>`}
+    <button class="${saveCls}" onclick="saveBracketPDF()">Save Bracket</button>
   </div>`;
 
   html += '</div>';
@@ -1444,6 +1452,22 @@ function showView(view) {
 window.addEventListener('resize', () => {
   if (currentView === 'bracket') requestAnimationFrame(drawConnectors);
 });
+
+// ===== PDF EXPORT =====
+function saveBracketPDF() {
+  document.getElementById('viewGroups').classList.add('active');
+  document.getElementById('viewBracket').classList.add('active');
+
+  requestAnimationFrame(() => {
+    drawConnectors();
+    requestAnimationFrame(() => window.print());
+  });
+
+  window.addEventListener('afterprint', function restore() {
+    window.removeEventListener('afterprint', restore);
+    showView(currentView);
+  }, { once: true });
+}
 
 // ===== INIT =====
 initState();
