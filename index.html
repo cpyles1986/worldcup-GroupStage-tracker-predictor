@@ -660,8 +660,52 @@ function updatePrediction(input) {
   if (val !== null) input.classList.add('has-value');
   else input.classList.remove('has-value');
 
+  const p = predictions[group][mi];
+  const badge = input.closest('.match-row').querySelector('.match-badge');
+  if (badge) {
+    if (p.home !== null && p.away !== null) {
+      badge.className = 'match-badge badge-predict';
+      badge.textContent = 'PRED';
+    } else {
+      badge.className = 'match-badge badge-upcoming';
+      badge.textContent = 'TBD';
+    }
+  }
+
   savePredictions();
-  renderAll();
+  updateStandings(group);
+}
+
+function updateStandings(groupKey) {
+  const standings = getStandings(groupKey);
+  const tbody = document.getElementById(`standings-${groupKey}`);
+  if (!tbody) return;
+
+  standings.forEach((t, rank) => {
+    const gd = t.gf - t.ga;
+    const gdStr = gd > 0 ? `<span class="gd-pos">+${gd}</span>` : gd < 0 ? `<span class="gd-neg">${gd}</span>` : `<span class="gd-zero">0</span>`;
+    const formHtml = [0,1,2].map(i => {
+      const f = t.form[i];
+      return f ? `<span class="form-pill form-${f}">${f}</span>` : `<span class="form-pill form-empty">-</span>`;
+    }).join('');
+    const advClass = ['adv-1','adv-2','adv-3','adv-4'][rank];
+    const cutline = rank === 1 ? ' cutline' : '';
+    const row = tbody.children[rank];
+    if (!row) return;
+    row.className = `team-row${cutline}`;
+    row.children[0].innerHTML = `<span class="adv-indicator ${advClass}"></span>`;
+    row.children[1].innerHTML = `<span class="rank-badge rank-${rank+1}">${rank+1}</span>`;
+    row.children[2].innerHTML = `<div class="team-name-cell"><span class="flag">${t.flag}</span><span>${t.name}</span></div>`;
+    row.children[3].textContent = t.p;
+    row.children[4].textContent = t.w;
+    row.children[5].textContent = t.d;
+    row.children[6].textContent = t.l;
+    row.children[7].textContent = t.gf;
+    row.children[8].textContent = t.ga;
+    row.children[9].innerHTML = gdStr;
+    row.children[10].textContent = t.pts;
+    row.children[11].innerHTML = `<div class="form-cell">${formHtml}</div>`;
+  });
 }
 
 function renderAll() {
